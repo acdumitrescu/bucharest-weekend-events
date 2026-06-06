@@ -1,0 +1,20 @@
+{
+  "name": "bucharest-weekend-events",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "scrape": "node scrape-all.js",
+    "scrape:june": "node scrape-all.js 6 2026",
+    "scrape:legacy": "node scrape.js",
+    "start": "npx serve -s . -l 3001",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "puppeteer": "^25.1.0"
+  }
+}
