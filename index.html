@@ -612,6 +612,25 @@ document.addEventListener('keydown', (e) => {
 });
 
 // Calendar
+function escapeICalText(value) {
+  return String(value ?? '')
+    .replace(/\\/g, '\\\\')
+    .replace(/\r\n|\r|\n/g, '\\n')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,');
+}
+
+function safeICalUrl(value) {
+  try {
+    const rawUrl = String(value ?? '');
+    if (/\r|\n/.test(rawUrl)) return '';
+    const url = new URL(rawUrl);
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+  } catch (_) {
+    return '';
+  }
+}
+
 function downloadICS(id) {
   const e = allEvents.find(ev => ev.id === id);
   if (!e) return;
@@ -627,15 +646,22 @@ function downloadICS(id) {
   const now = new Date();
   const stamp = `${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}T${pad(now.getHours())}${pad(now.getMinutes())}00`;
 
+  const ticketsUrl = safeICalUrl(e.ticketsUrl);
+  const description = [
+    e.description || '',
+    `Price: ${e.price || 'Not specified'}`,
+    ticketsUrl ? `Tickets: ${ticketsUrl}` : ''
+  ].filter(Boolean).join('\n');
   const ics = [
     'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Bucharest Events//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH',
     'BEGIN:VEVENT',
     `DTSTART:${dtS}`,`DTEND:${dtE}`,`DTSTAMP:${stamp}`,
-    `UID:${e.id}-bucharest-${e.date}@events`,
-    `SUMMARY:${e.title}`,
-    `DESCRIPTION:${(e.description||'').replace(/\n/g,'\\n')}\\nPrice: ${e.price}\\nTickets: ${e.ticketsUrl}`,
-    `LOCATION:${e.venue}`,
-    `URL:${e.ticketsUrl}`,'STATUS:CONFIRMED',
+    `UID:${escapeICalText(e.id)}-bucharest-${escapeICalText(e.date)}@events`,
+    `SUMMARY:${escapeICalText(e.title)}`,
+    `DESCRIPTION:${escapeICalText(description)}`,
+    `LOCATION:${escapeICalText(e.venue)}`,
+    ...(ticketsUrl ? [`URL:${ticketsUrl}`] : []),
+    'STATUS:CONFIRMED',
     'END:VEVENT','END:VCALENDAR'
   ].join('\r\n');
 
